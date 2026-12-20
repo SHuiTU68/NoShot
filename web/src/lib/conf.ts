@@ -1,6 +1,6 @@
 import type { CaptureGuard, PatchMode, Settings } from "./types";
 
-/** Must match src/config.zig. First writable / valid path wins. */
+/** Must match src/config.rs. First writable / valid path wins. */
 export const CONF_PATHS = [
   "/data/adb/noshot_zygisk/allow.list",
   "/data/adb/modules/noshot_zygisk/allow.list",
@@ -39,7 +39,7 @@ export type ParsedConf = {
 };
 
 /**
- * Mirrors src/config.zig. The WebUI's own "# ui:" lines are counted towards
+ * Mirrors src/config.rs. The WebUI's own "# ui:" lines are counted towards
  * the magic counter (the WebUI writes them that way), plain package
  * lines are what the native side actually consumes.
  */

@@ -46,7 +46,7 @@ rm -f /data/adb/modules/noshot_zygisk/zygisk/unloaded 2>/dev/null
 rm -f /data/adb/modules_update/noshot_zygisk/zygisk/unloaded 2>/dev/null
 
 ui_print "- Compatible with Magisk, KernelSU and APatch"
-ui_print "- Native library: Zig, no libc dependency"
+ui_print "- Native library: Rust + C, no libc dependency"
 ui_print "- Config: $CONF_FILE"
 ui_print "- Open the module WebUI to select apps"
 ui_print "- Reboot to apply"

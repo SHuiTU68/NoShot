@@ -9,7 +9,7 @@
 NoShot Zygisk 按应用解除截屏限制（`FLAG_SECURE`），让你勾选的应用重新可以截图和录屏。
 勾选的应用由 `system_server` 处理：窗口服务端不再把它们的图层标记为安全，应用进程本身一行代码都不改。
 
-- **原生**：Zig，单个 ABI 约 50 KB，零 `DT_NEEDED`，不内嵌 ART hook 引擎与 dex。
+- **原生**：Rust + 无 libc 的 C 运行时，零 `DT_NEEDED`，不内嵌 ART hook 引擎与 dex。
 - **WebUI**：React 19 + Mantine 8 + Material 3 Expressive 组件，打包成单个
   `index.html`，支持中文、English、日本語。
 - **配置**：`allow.list` 与 `settings.conf`；保存时会重新解析选择，新窗口立即生效，不用重启。
@@ -106,8 +106,9 @@ log=1               # 写日志（tag: NoShot）
 
 ## 构建
 
-- Zig **0.17.1** — 版本写在 `.zigversion`，`scripts/build.sh` 会校验；Zig 未到 1.0，
-  小版本之间也可能破坏构建。
+- Rust stable，并安装四个 Android 目标：
+  `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android`
+- `clang` 与 `lld`，用于编译 `c/runtime.c` 并链接无 libc 的动态库。
 - Node.js **22+**（WebUI）。
 - `zip`，缺失时脚本退回 Python 打包。
 
@@ -115,20 +116,22 @@ log=1               # 写日志（tag: NoShot）
 git clone https://github.com/LyraVoid/NoShot.git
 cd NoShot
 ./scripts/build.sh --test
-# build/noshot_zygisk_v2.0.0.zip
+# build/noshot_zygisk_v2.1.1.zip
 ```
 
 只编译原生部分：
 
 ```bash
-zig build                 # 四个 ABI → zig-out/zygisk/*.so
-SKIP_WEB=1 ./scripts/build.sh
+SKIP_WEB=1 ./scripts/build.sh   # 四个 ABI → build/zygisk/*.so
 ```
+
+GitHub Actions 工作流会运行单元测试、构建四个 ABI 与 WebUI、上传可刷入的 zip；
+推送 `v*` 标签时还会发布 GitHub Release。
 
 ## 技术说明
 
-- 模块不声明任何动态依赖：日志直接写 logd socket，`getauxval` 本地实现，
-  裸映射加载器不需要解析符号也能装载。
+- 模块不声明任何动态依赖：Rust 负责模块逻辑，无 libc 的 C 运行时直接发起系统调用
+  （包括 logd socket 协议），裸映射加载器不需要解析符号也能装载。
 - 系统侧热路径不做分配：固定容量的开地址哈希把图层 handle 映射到属主 uid，
   选择文件只隔几秒重读一次。
 - hook 内的 JNI 调用都是只读的；任何异常先清除再原样调用原实现。

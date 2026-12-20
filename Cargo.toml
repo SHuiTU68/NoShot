@@ -1,0 +1,19 @@
+[package]
+name = "noshot_zygisk"
+version = "2.1.1"
+edition = "2021"
+authors = ["Matsuzaka Yuki", "LyraVoid"]
+license = "AGPL-3.0-only"
+description = "Per-app FLAG_SECURE remover Zygisk module, written in Rust and C"
+build = "build.rs"
+
+[lib]
+name = "noshot"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

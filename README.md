@@ -11,7 +11,7 @@ apps you choose, so screenshots and screen recording work again. Selected apps
 are handled inside `system_server`: the window server stops marking their layers
 as secure, and the app process is not modified at all.
 
-- **Native** — Zig, about 50 KB per ABI, no `DT_NEEDED` entries, no ART hooking
+- **Native** — Rust and freestanding C, no `DT_NEEDED` entries, no ART hooking
   engine and no embedded dex.
 - **WebUI** — React 19 and Mantine 8 with Material 3 Expressive components,
   bundled into a single `index.html`, available in Chinese, English and Japanese.
@@ -124,8 +124,9 @@ Recovery switches, no reinstall needed:
 
 ## Build
 
-- Zig **0.17.1** — pinned in `.zigversion` and checked by `scripts/build.sh`;
-  Zig is pre-1.0 and minor releases can break the build.
+- Rust (stable) with the four Android targets:
+  `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android`
+- `clang` and `lld` to build `c/runtime.c` and link the freestanding libraries.
 - Node.js **22+** for the WebUI.
 - `zip`, or Python as the fallback packer.
 
@@ -133,21 +134,23 @@ Recovery switches, no reinstall needed:
 git clone https://github.com/LyraVoid/NoShot.git
 cd NoShot
 ./scripts/build.sh --test
-# build/noshot_zygisk_v2.0.0.zip
+# build/noshot_zygisk_v2.1.1.zip
 ```
 
 Native only:
 
 ```bash
-zig build                 # four ABIs → zig-out/zygisk/*.so
-SKIP_WEB=1 ./scripts/build.sh
+SKIP_WEB=1 ./scripts/build.sh   # four ABIs → build/zygisk/*.so
 ```
+
+GitHub Actions runs the unit tests, builds all four ABIs and the WebUI, and
+uploads the flashable zip; pushes of `v*` tags also publish a GitHub release.
 
 ## Technical notes
 
-- The module declares no dynamic dependencies: logs go straight to the logd
-  socket and `getauxval` is provided locally, so a bare-mapping loader can map
-  it without resolving symbols.
+- The module declares no dynamic dependencies: Rust owns the module logic and
+  the freestanding C runtime issues raw syscalls, including the logd socket
+  wire format, so a bare-mapping loader can map it without resolving symbols.
 - The system hook allocates nothing on the hot path: a fixed open-addressing
   table maps layer handles to owning uids, and the plan file is only re-read
   every couple of seconds.
